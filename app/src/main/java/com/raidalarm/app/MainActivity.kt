@@ -2,6 +2,7 @@ package com.raidalarm.app
 
 import android.Manifest
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -9,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -23,6 +25,7 @@ class MainActivity : Activity() {
 
     private val pickSoundCode = 42
     private lateinit var status: TextView
+    private lateinit var diag: TextView
     private lateinit var keywords: EditText
     private lateinit var pkg: EditText
     private lateinit var duration: EditText
@@ -56,6 +59,9 @@ class MainActivity : Activity() {
 
         status = TextView(this).apply { textSize = 16f; setPadding(0, 24, 0, 8) }
         root.addView(status)
+
+        diag = TextView(this).apply { textSize = 13f; setPadding(0, 8, 0, 16) }
+        root.addView(diag)
 
         root.addView(button("1) منح الوصول إلى الإشعارات") {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -101,6 +107,20 @@ class MainActivity : Activity() {
         val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
             ?.contains(packageName) == true
         status.text = if (enabled) "✅ الوصول إلى الإشعارات مفعّل" else "❌ الوصول إلى الإشعارات غير مفعّل"
+
+        if (enabled) {
+            try {
+                NotificationListenerService.requestRebind(
+                    ComponentName(this, RaidListenerService::class.java)
+                )
+            } catch (_: Exception) {}
+        }
+
+        val prefs = Prefs.get(this)
+        val connected = prefs.getLong("connected_at", 0L) > 0
+        val conn = if (connected) "🟢 الخدمة متصلة" else "🔴 الخدمة غير متصلة"
+        val last = prefs.getString("last_seen", null) ?: "لم يلتقط التطبيق أي إشعار بعد"
+        diag.text = "$conn\nآخر إشعار التقطه:\n$last"
     }
 
     private fun save() {
