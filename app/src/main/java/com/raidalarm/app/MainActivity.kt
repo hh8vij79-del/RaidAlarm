@@ -14,8 +14,10 @@ import android.service.notification.NotificationListenerService
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -52,9 +54,19 @@ class MainActivity : Activity() {
             setOnClickListener { onClick() }
         }
 
+        root.addView(ImageView(this).apply {
+            setImageResource(R.drawable.bg_header)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (180 * resources.displayMetrics.density).toInt()
+            )
+        })
+
         root.addView(TextView(this).apply {
             text = "إنذار الغارة"
             textSize = 26f
+            setPadding(0, 24, 0, 0)
         })
 
         status = TextView(this).apply { textSize = 16f; setPadding(0, 24, 0, 8) }
@@ -93,7 +105,10 @@ class MainActivity : Activity() {
         root.addView(button("اختبار الإنذار") { save(); AlarmPlayer.start(this) })
         root.addView(button("إيقاف الإنذار") { AlarmPlayer.stop(this) })
 
-        setContentView(ScrollView(this).apply { addView(root) })
+        setContentView(ScrollView(this).apply {
+            setBackgroundResource(R.drawable.bg_app)
+            addView(root)
+        })
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -120,7 +135,8 @@ class MainActivity : Activity() {
         val connected = prefs.getLong("connected_at", 0L) > 0
         val conn = if (connected) "🟢 الخدمة متصلة" else "🔴 الخدمة غير متصلة"
         val last = prefs.getString("last_seen", null) ?: "لم يلتقط التطبيق أي إشعار بعد"
-        diag.text = "$conn\nآخر إشعار التقطه:\n$last"
+        val alarm = prefs.getString("last_alarm", null) ?: "لم يعمل الإنذار بعد"
+        diag.text = "$conn\n\nآخر إنذار عمل:\n$alarm\n\nآخر إشعار التقطه:\n$last"
     }
 
     private fun save() {
