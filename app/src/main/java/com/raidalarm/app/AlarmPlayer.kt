@@ -28,14 +28,15 @@ object AlarmPlayer {
         appContext = ctx
         stop(ctx)
 
-        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        am.setStreamVolume(
-            AudioManager.STREAM_ALARM,
-            am.getStreamMaxVolume(AudioManager.STREAM_ALARM),
-            0
-        )
-
         val prefs = Prefs.get(ctx)
+
+        // رفع صوت المنبّه إلى المستوى الذي اختاره المستخدم
+        val pct = prefs.getInt("alarm_volume", 100).coerceIn(10, 100)
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+        val level = Math.round(max * pct / 100f).coerceIn(1, max)
+        am.setStreamVolume(AudioManager.STREAM_ALARM, level, 0)
+
         val custom = prefs.getString(Prefs.SOUND, null)?.let { Uri.parse(it) }
         val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
