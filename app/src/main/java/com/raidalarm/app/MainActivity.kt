@@ -20,6 +20,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 
@@ -99,6 +100,25 @@ class MainActivity : Activity() {
             setText(prefs.getInt(Prefs.DURATION, Prefs.DEFAULT_DURATION).toString())
         }
         root.addView(duration)
+
+        val savedVolume = prefs.getInt("alarm_volume", 100).coerceIn(10, 100)
+        val volumeLabel = label("مستوى صوت الإنذار: $savedVolume%")
+        root.addView(volumeLabel)
+        root.addView(SeekBar(this).apply {
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            max = 100
+            min = 10
+            progress = savedVolume
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    volumeLabel.text = "مستوى صوت الإنذار: $p%"
+                    Prefs.get(this@MainActivity).edit().putInt("alarm_volume", p).apply()
+                }
+
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        })
 
         root.addView(button("حفظ الإعدادات") { save() })
         root.addView(button("اختيار ملف صوت الإنذار") { pickSound() })
